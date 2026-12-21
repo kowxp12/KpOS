@@ -793,9 +793,9 @@ int kpfs_read(const char *name)
 
         unsigned int n = remaining > KPFS_SECTOR ? KPFS_SECTOR : (unsigned int)remaining;
         for (unsigned int i = 0; i < n; i++) {
-            char c = (char)sec[i];
-            if (c == '\n' || (c >= 0x20 && c <= 0x7E))
-                vga_putchar(c);
+            unsigned char u = (unsigned char)sec[i];
+            if (u == '\n' || (u >= 0x20 && u != 0x7F))
+                vga_putchar((char)u);
             else
                 vga_putchar('.');
         }

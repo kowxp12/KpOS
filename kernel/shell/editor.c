@@ -158,7 +158,7 @@ void editor_key(int key)
         break;
 
     default:
-        if (key >= 0x20 && key <= 0x7E && len < EDIT_MAX - 1) {
+        if (key >= 0x20 && key <= 0xFF && key != 0x7F && len < EDIT_MAX - 1) {
             buf[len++] = (char)key;
             dirty = 1;
         }

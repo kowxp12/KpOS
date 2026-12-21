@@ -7,6 +7,7 @@ const struct command tool_table[] = {
     { "status", "show memory, disk, and uptime", cmd_status,           0 },
     { "tree", "show folders and files as a tree", cmd_tree,            0 },
     { "find", "search all files and folders: find <text>", cmd_find,   0 },
+    { "keymap", "switch keyboard layout: keymap us | de", cmd_keymap,  0 },
 };
 
 const unsigned int tool_count = sizeof(tool_table) / sizeof(tool_table[0]);

@@ -17,7 +17,7 @@
 
 #define LINE_MAX     128
 #define MAX_ARGS     8
-#define KPOS_VERSION "v0.0.7"
+#define KPOS_VERSION "v0.0.8"
 #define HIST_MAX     16
 #define SCREEN_COLS  80
 #define COL_NAME     12
@@ -1279,8 +1279,8 @@ void shell_input(int key)
         break;
     }
 
-    /* Only printable characters are typed. Other control codes are ignored. */
-    if (key < 0x20 || key > 0x7E)
+    /* Printable characters, including CP437 letters above 0x7F. Control codes are ignored. */
+    if (key < 0x20 || key > 0xFF || key == 0x7F)
         return;
     if (len >= LINE_MAX - 1)
         return;
