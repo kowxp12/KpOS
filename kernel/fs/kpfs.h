@@ -11,6 +11,8 @@ int kpfs_cd(const char *name);
 int kpfs_pwd(void);
 /* Print the folder tree starting at the current folder */
 int kpfs_tree(void);
+/* Print every file and folder whose name contains the pattern */
+int kpfs_find(const char *pattern);
 
 /* Files and items */
 int kpfs_write(const char *name, const char *data, unsigned int len);

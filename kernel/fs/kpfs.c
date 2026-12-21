@@ -1364,3 +1364,83 @@ int kpfs_tree(void)
     }
     return 0;
 }
+
+/* True if the stored 16-byte name contains the pattern */
+static int name_contains(const char *stored, const char *pat)
+{
+    unsigned int n = 0;
+    while (n < 16 && stored[n])
+        n++;
+
+    unsigned int m = str_len(pat);
+    if (m == 0)
+        return 1;
+
+    for (unsigned int i = 0; i + m <= n; i++) {
+        unsigned int j = 0;
+        while (j < m && stored[i + j] == pat[j])
+            j++;
+        if (j == m)
+            return 1;
+    }
+    return 0;
+}
+
+/* Print the full path of an item: its parent's path, a slash, then its name */
+static void print_full(uint32_t parent_id, const char *name)
+{
+    if (parent_id != ROOT_ID)
+        print_path(parent_id);
+    vga_putchar('/');
+    vga_print(name);
+}
+
+/* Walk the tree from folder id, printing every matching item */
+static void find_walk(uint32_t id, const char *pat, unsigned int depth, unsigned int *count)
+{
+    struct kpfs_entry dir;
+    if (find_by_id(id, &dir) != 0 || dir.type != TYPE_DIR)
+        return;
+
+    /* Copy the child list first, because recursion reuses kids[] */
+    uint32_t list[CHILDREN_MAX];
+    if (block_read(dir.start, kids) != 0)
+        return;
+    copy_bytes(list, kids, sizeof(list));
+
+    for (unsigned int n = 0; n < CHILDREN_MAX && list[n]; n++) {
+        struct kpfs_entry e;
+        if (find_by_id(list[n], &e) != 0)
+            continue;
+
+        if (name_contains(e.name, pat)) {
+            print_full(id, e.name);
+            if (e.type == TYPE_DIR)
+                vga_putchar('/');
+            vga_putchar('\n');
+            (*count)++;
+        }
+
+        if (e.type == TYPE_DIR && depth + 1 < TREE_MAX_DEPTH)
+            find_walk(e.id, pat, depth + 1, count);
+    }
+}
+
+int kpfs_find(const char *pattern)
+{
+    if (need_fs() != 0)
+        return -1;
+
+    unsigned int count = 0;
+    find_walk(ROOT_ID, pattern, 0, &count);
+
+    if (count == 0) {
+        vga_wprint("No matches for ");
+        vga_wprint(pattern);
+        vga_putchar('\n');
+    } else {
+        vga_print_u64(count);
+        vga_print(count == 1 ? " match\n" : " matches\n");
+    }
+    return 0;
+}
