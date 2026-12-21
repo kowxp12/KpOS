@@ -16,7 +16,9 @@ unsigned int irq_ticks(void)
 
 void irq_handler(unsigned int irq)
 {
-    if (irq == KEYBOARD_IRQ) {
+    if (irq == TIMER_IRQ) {
+        ticks++;
+    } else if (irq == KEYBOARD_IRQ) {
         unsigned char scancode = inb(KEYBOARD_PORT);
         keyboard_handle(scancode);
     }

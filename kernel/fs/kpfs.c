@@ -1289,3 +1289,78 @@ int kpfs_copy_tree(const char *src_name, const char *dst_name)
     vga_print("/\n");
     return 0;
 }
+
+#define TREE_MAX_DEPTH 8
+
+/* Print one folder's children, then recurse into subfolders.
+   The child list is copied first, because recursion reuses kids[]. */
+static int tree_walk(uint32_t id, unsigned int depth, unsigned int *count)
+{
+    struct kpfs_entry dir;
+    if (find_by_id(id, &dir) != 0 || dir.type != TYPE_DIR)
+        return -1;
+
+    uint32_t list[CHILDREN_MAX];
+    if (block_read(dir.start, kids) != 0)
+        return -1;
+    copy_bytes(list, kids, sizeof(list));
+
+    for (unsigned int n = 0; n < CHILDREN_MAX && list[n]; n++) {
+        struct kpfs_entry e;
+        if (find_by_id(list[n], &e) != 0)
+            continue;
+
+        for (unsigned int d = 0; d < depth; d++)
+            vga_print("  ");
+        vga_print("|-- ");
+        vga_print(e.name);
+
+        if (e.type == TYPE_DIR) {
+            vga_putchar('/');
+            vga_putchar('\n');
+            (*count)++;
+            if (depth + 1 < TREE_MAX_DEPTH)
+                tree_walk(e.id, depth + 1, count);
+            else {
+                for (unsigned int d = 0; d <= depth; d++)
+                    vga_print("  ");
+                vga_print("...\n");
+            }
+        } else {
+            vga_print(" (");
+            vga_print_u64(e.size);
+            vga_print(" bytes)\n");
+            (*count)++;
+        }
+    }
+    return 0;
+}
+
+int kpfs_tree(void)
+{
+    if (need_fs() != 0)
+        return -1;
+
+    /* Header: the path of the folder we're showing */
+    if (cur_dir == ROOT_ID) {
+        vga_print("/\n");
+    } else {
+        print_path(cur_dir);
+        vga_putchar('/');
+        vga_putchar('\n');
+    }
+
+    unsigned int count = 0;
+    if (tree_walk(cur_dir, 0, &count) != 0) {
+        vga_eprint("Current folder is missing.\n");
+        return -1;
+    }
+
+    if (count == 0)
+        vga_print("(empty)\n");
+    else {
+        vga_print_u64(count);
+        vga_print(count == 1 ? " item\n" : " items\n");
+    }
+    return 0;
+}

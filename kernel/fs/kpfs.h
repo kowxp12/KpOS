@@ -9,6 +9,8 @@ int kpfs_list(void);
 int kpfs_mkdir(const char *name);
 int kpfs_cd(const char *name);
 int kpfs_pwd(void);
+/* Print the folder tree starting at the current folder */
+int kpfs_tree(void);
 
 /* Files and items */
 int kpfs_write(const char *name, const char *data, unsigned int len);

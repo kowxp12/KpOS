@@ -6,6 +6,8 @@
 /* Each tool's function. Add a prototype here for every new tool. */
 void cmd_wc(int argc, char **argv);
 void cmd_cp(int argc, char **argv);
+void cmd_status(int argc, char **argv);
+void cmd_tree(int argc, char **argv);
 
 /* The registry the shell reads from */
 extern const struct command tool_table[];

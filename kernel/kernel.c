@@ -1,5 +1,5 @@
 /*
-KpOS Kernel v0.0.7
+KpOS Kernel v0.0.8
 */
 #include "vga.h"
 #include "idt.h"
