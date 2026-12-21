@@ -31,4 +31,15 @@ unsigned int vga_scroll_count(void);
 
 int vga_error_seen(void);
 
+/* Turn the display off or on. Screen memory is not changed. */
+void vga_screen_off(void);
+void vga_screen_on(void);
+
+/* Save and restore the whole screen, including the cursor position */
+unsigned int vga_save_screen(unsigned short *dst);
+void vga_restore_screen(const unsigned short *src, unsigned int cursor);
+
+/* Show or hide the blinking cursor */
+void vga_show_cursor(int on);
+
 #endif

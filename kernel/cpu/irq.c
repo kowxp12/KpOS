@@ -16,15 +16,19 @@ unsigned int irq_ticks(void)
 
 void irq_handler(unsigned int irq)
 {
-    if (irq == TIMER_IRQ) {
-        ticks++;
-    } else if (irq == KEYBOARD_IRQ) {
-        unsigned char scancode = inb(KEYBOARD_PORT);
-        keyboard_handle(scancode);
-    }
+    unsigned char scancode = 0;
 
-    /* Tell the PIC the interrupt is handled */
+    if (irq == KEYBOARD_IRQ)
+        scancode = inb(KEYBOARD_PORT);
+
+    /* Acknowledge the PIC first, so a later key press can interrupt a
+       command that is waiting (such as sleep or suspend). */
     if (irq >= 40)
         outb(0xA0, 0x20);
     outb(0x20, 0x20);
+
+    if (irq == TIMER_IRQ)
+        ticks++;
+    else if (irq == KEYBOARD_IRQ)
+        keyboard_handle(scancode);
 }

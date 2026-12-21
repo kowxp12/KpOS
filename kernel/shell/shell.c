@@ -14,6 +14,7 @@
 #include "ata.h"
 #include "block.h"
 #include "kpfs.h"
+#include "splash.h"
 
 #define LINE_MAX     128
 #define MAX_ARGS     8
@@ -1134,6 +1135,52 @@ static void cmd_echo(int argc, char **argv)
     vga_putchar('\n');
 }
 
+/* ---- Waiting for a key (sleep and suspend) ---- */
+
+static int waiting = 0;
+static int wait_key = ' ';
+static int wait_done = 0;
+static unsigned short screen_save[80 * 25];
+
+int shell_wait(int wake_key, unsigned int timeout_ticks, const char *status)
+{
+    unsigned int deadline = irq_ticks() + timeout_ticks;
+    int timed = timeout_ticks > 0;
+    unsigned int frame = 0;
+    unsigned int last_draw = 0;
+    int first = 1;
+
+    wait_key = wake_key;
+    wait_done = 0;
+    waiting = 1;
+
+    unsigned int cursor = vga_save_screen(screen_save);
+    vga_show_cursor(0);
+
+    while (!wait_done) {
+        unsigned int now = irq_ticks();
+
+        if (timed && (int)(now - deadline) >= 0)
+            break;
+
+        /* Redraw about every 3 ticks, roughly 6 frames per second */
+        if (first || now - last_draw >= 3) {
+            first = 0;
+            last_draw = now;
+            frame++;
+            unsigned int left = timed ? (deadline - now + 17) / 18 : 0;
+            splash_draw(frame, status, left, timed);
+        }
+
+        __asm__ volatile ("sti; hlt");
+    }
+
+    waiting = 0;
+    vga_restore_screen(screen_save, cursor);
+    vga_show_cursor(1);
+    return wait_done;
+}
+
 /* ---- Shell input and startup ---- */
 
 void shell_init(void)
@@ -1200,6 +1247,13 @@ static void clear_keep_line(void)
 
 void shell_input(int key)
 {
+    /* While the screen is off, only the wake key matters. Other keys are dropped. */
+    if (waiting) {
+        if (key == wait_key)
+            wait_done = 1;
+        return;
+    }
+
     if (editor_active()) {
         editor_key(key);
         return;

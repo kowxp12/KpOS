@@ -211,3 +211,37 @@ void vga_print_u64(uint64_t v)
     while (i > 0)
         vga_putchar(buf[--i]);
 }
+
+void vga_screen_off(void)
+{
+    outb(0x3C4, 0x01);                        /* sequencer: clocking mode */
+    outb(0x3C5, inb(0x3C5) | 0x20);           /* bit 5 = screen disabled */
+}
+
+void vga_screen_on(void)
+{
+    outb(0x3C4, 0x01);
+    outb(0x3C5, inb(0x3C5) & ~0x20);
+}
+
+unsigned int vga_save_screen(unsigned short *dst)
+{
+    for (unsigned int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++)
+        dst[i] = vga_mem[i];
+    return cursor_row * VGA_WIDTH + cursor_col;
+}
+
+void vga_restore_screen(const unsigned short *src, unsigned int cursor)
+{
+    for (unsigned int i = 0; i < VGA_WIDTH * VGA_HEIGHT; i++)
+        vga_mem[i] = src[i];
+    vga_set_cursor_index(cursor);
+}
+
+void vga_show_cursor(int on)
+{
+    /* Register 0x0A bit 5 hides the cursor when set */
+    outb(0x3D4, 0x0A);
+    unsigned char v = inb(0x3D5);
+    outb(0x3D5, on ? (v & ~0x20) : (v | 0x20));
+}
