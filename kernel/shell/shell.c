@@ -353,6 +353,7 @@ static const struct command commands[] = {
     { "mv",          "move: mv <name> <folder>",          cmd_mv,                0 },
     { "rename",      "rename: rename <old> <new>",        cmd_rename,            0 },
     { "edit",        "edit a file: edit <name>",          cmd_edit,              0 },
+    { "history",     "list or clear history: history [clear]", cmd_history,      0 },
 };
 
 #define NUM_COMMANDS (sizeof(commands) / sizeof(commands[0]))
@@ -647,8 +648,14 @@ static void cmd_date(int argc, char **argv)
 
 static void cmd_history(int argc, char **argv)
 {
-    (void)argc;
-    (void)argv;
+    if (argc >= 2 && streq(argv[1], "clear")) {
+        hist_count = 0;
+        hist_view = 0;
+        for (unsigned int i = 0; i < HIST_MAX; i++)
+            history[i][0] = '\0';
+        vga_print("History cleared.\n");
+        return;
+    }
 
     if (hist_count == 0) {
         vga_print("No history yet.\n");
