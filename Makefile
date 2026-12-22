@@ -24,10 +24,12 @@ CFLAGS = -m32 \
          -Ikernel/mm \
          -Ikernel/fs \
          -Ikernel/lib \
-         -Ikernel/tools
+         -Ikernel/tools \
+         -Ikernel/drivers/mouse \
+         -Ikernel/drivers/graphics \
 
 # Folders where make looks for source files
-vpath %.c   kernel kernel/cpu kernel/drivers kernel/shell kernel/acpi kernel/mm kernel/fs kernel/lib kernel/tools
+vpath %.c   kernel kernel/cpu kernel/drivers kernel/drivers/mouse kernel/drivers/graphics kernel/shell kernel/acpi kernel/mm kernel/fs kernel/lib kernel/tools
 vpath %.asm kernel/cpu
 
 OBJS = build/boot.o build/kernel.o \
