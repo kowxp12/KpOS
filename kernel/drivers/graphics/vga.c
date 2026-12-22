@@ -245,3 +245,17 @@ void vga_show_cursor(int on)
     unsigned char v = inb(0x3D5);
     outb(0x3D5, on ? (v & ~0x20) : (v | 0x20));
 }
+
+unsigned short vga_read_cell(unsigned int index)
+{
+    if (index >= VGA_WIDTH * VGA_HEIGHT)
+        return 0;
+    return vga_mem[index];
+}
+
+void vga_write_cell(unsigned int index, unsigned short cell)
+{
+    if (index >= VGA_WIDTH * VGA_HEIGHT)
+        return;
+    vga_mem[index] = cell;
+}

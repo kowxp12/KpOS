@@ -13,6 +13,7 @@ void cmd_keymap(int argc, char **argv);
 void cmd_sleep(int argc, char **argv);
 void cmd_suspend(int argc, char **argv);
 void cmd_hexdump(int argc, char **argv);
+void cmd_mouse(int argc, char **argv);
 
 /* The registry the shell reads from */
 extern const struct command tool_table[];

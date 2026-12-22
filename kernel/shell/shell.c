@@ -1188,6 +1188,40 @@ int shell_wait(int wake_key, unsigned int timeout_ticks, const char *status)
     return wait_done;
 }
 
+int shell_watch(int wake_key, unsigned int timeout_ticks, void (*draw)(void))
+{
+    unsigned int deadline = irq_ticks() + timeout_ticks;
+    unsigned int last = 0;
+    int first = 1;
+
+    wait_key = wake_key;
+    wait_done = 0;
+    waiting = 1;
+
+    unsigned int cursor = vga_save_screen(screen_save);
+    vga_show_cursor(0);
+
+    while (!wait_done) {
+        unsigned int now = irq_ticks();
+
+        if (timeout_ticks && (int)(now - deadline) >= 0)
+            break;
+
+        if (first || now - last >= 2) {
+            first = 0;
+            last = now;
+            draw();
+        }
+
+        __asm__ volatile ("sti; hlt");
+    }
+
+    waiting = 0;
+    vga_restore_screen(screen_save, cursor);
+    vga_show_cursor(1);
+    return wait_done;
+}
+
 /* ---- Shell input and startup ---- */
 
 void shell_init(void)

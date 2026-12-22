@@ -42,4 +42,8 @@ void vga_restore_screen(const unsigned short *src, unsigned int cursor);
 /* Show or hide the blinking cursor */
 void vga_show_cursor(int on);
 
+/* Read or write one raw screen cell (character in the low byte, color in the high byte) */
+unsigned short vga_read_cell(unsigned int index);
+void vga_write_cell(unsigned int index, unsigned short cell);
+
 #endif

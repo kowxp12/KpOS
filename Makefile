@@ -37,9 +37,10 @@ OBJS = build/boot.o build/kernel.o \
        build/acpi.o build/memmap.o build/pmm.o build/heap.o build/random.o \
        build/ata.o build/block.o build/kpfs.o build/mem.o build/util.o \
        build/idt.o build/pic.o build/irq.o build/interrupts.o \
+       build/ps2mouse.o \
        build/tools.o build/wc.o build/cp.o build/status.o build/tree.o \
        build/find.o build/keymap.o build/sleep.o build/suspend.o \
-       build/hexdump.o
+       build/hexdump.o build/mouse.o
 
 .PHONY: all iso run clean
 

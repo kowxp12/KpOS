@@ -9,6 +9,7 @@ KpOS Kernel v0.0.8
 #include "heap.h"
 #include "shell.h"
 #include "memmap.h"
+#include "ps2mouse.h"
 
 void kernel_main(unsigned int magic, unsigned int mbi_addr)
 {
@@ -28,6 +29,7 @@ void kernel_main(unsigned int magic, unsigned int mbi_addr)
 
     idt_init();
     pic_init();
+    ps2mouse_init();            /* optional: KpOS runs even with no mouse */
     acpi_init();
     __asm__ volatile ("sti");   /* turn interrupts on */
 
