@@ -16,6 +16,7 @@ const struct command tool_table[] = {
     { "clock", "show uptime with tenths: clock, or clock watch", cmd_clock,         0 },
     { "display", "show what GRUB reports about the screen", cmd_display,            0 },
     { "output", "show whether KpOS uses text or graphics", cmd_output,              0 },
+    { "screen", "show display mode, or: screen test", cmd_screen,                   0 },
 };
 
 const unsigned int tool_count = sizeof(tool_table) / sizeof(tool_table[0]);

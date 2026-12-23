@@ -35,14 +35,16 @@ vpath %.asm kernel/cpu
 
 KOBJS = build/kernel.o \
        build/vga.o build/keyboard.o build/shell.o build/splash.o build/editor.o \
-       build/acpi.o build/memmap.o build/display_info.o build/output.o build/pmm.o build/heap.o build/random.o \
+       build/acpi.o build/memmap.o build/display_info.o build/output.o \
+       build/gfx.o build/screen.o \
+       build/pmm.o build/heap.o build/random.o \
        build/ata.o build/block.o build/kpfs.o build/mem.o build/util.o \
        build/idt.o build/pic.o build/pit.o build/irq.o build/interrupts.o \
        build/ps2mouse.o build/input_queue.o \
        build/tools.o build/wc.o build/cp.o build/status.o build/tree.o \
        build/find.o build/keymap.o build/sleep.o build/suspend.o \
        build/hexdump.o build/mouse.o build/events.o build/clock.o build/display.o \
-       build/output_cmd.o
+       build/output_cmd.o build/screen_cmd.o
 
 .PHONY: all iso run clean
 

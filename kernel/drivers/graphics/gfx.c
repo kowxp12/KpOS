@@ -1,0 +1,77 @@
+#include "gfx.h"
+
+#define CELL_W 8
+#define CELL_H 16
+
+static volatile unsigned int *fb = 0;
+static unsigned int per_row = 0;        /* pixels per row, including padding */
+static unsigned int px_w = 0, px_h = 0;
+static unsigned int cols = 0, rows = 0;
+
+/* Standard VGA palette as 0xRRGGBB */
+static const unsigned int palette[16] = {
+    0x000000, 0x0000AA, 0x00AA00, 0x00AAAA,
+    0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
+    0x555555, 0x5555FF, 0x55FF55, 0x55FFFF,
+    0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
+};
+
+void gfx_init(const struct display_info *d)
+{
+    fb = (volatile unsigned int *)(unsigned int)d->addr;
+    per_row = d->pitch / 4;
+    px_w = d->width;
+    px_h = d->height;
+    cols = px_w / CELL_W;
+    rows = px_h / CELL_H;
+}
+
+unsigned int gfx_cols(void)
+{
+    return cols;
+}
+
+unsigned int gfx_rows(void)
+{
+    return rows;
+}
+
+unsigned int gfx_rgb(unsigned int index)
+{
+    return palette[index & 15];
+}
+
+/* Fill a rectangle in pixels, clipped to the screen */
+static void fill_px(unsigned int x, unsigned int y, unsigned int w, unsigned int h,
+                    unsigned int rgb)
+{
+    for (unsigned int j = y; j < y + h && j < px_h; j++)
+        for (unsigned int i = x; i < x + w && i < px_w; i++)
+            fb[j * per_row + i] = rgb;
+}
+
+void gfx_clear(unsigned int index)
+{
+    fill_px(0, 0, px_w, px_h, palette[index & 15]);
+}
+
+void gfx_fill(unsigned int col, unsigned int row, unsigned int w, unsigned int h,
+              unsigned int index)
+{
+    fill_px(col * CELL_W, row * CELL_H, w * CELL_W, h * CELL_H, palette[index & 15]);
+}
+
+/* Placeholder until the pixel font arrives: a solid block per printable
+   character, so positions and colors can be checked. Spaces erase the cell. */
+void gfx_cell(unsigned int col, unsigned int row, char c, unsigned int index)
+{
+    if (col >= cols || row >= rows)
+        return;
+
+    unsigned int x = col * CELL_W;
+    unsigned int y = row * CELL_H;
+
+    fill_px(x, y, CELL_W, CELL_H, 0x000000);
+    if (c != ' ' && c != '\n')
+        fill_px(x + 1, y + 3, CELL_W - 2, CELL_H - 6, palette[index & 15]);
+}

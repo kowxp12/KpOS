@@ -11,6 +11,7 @@ KpOS Kernel v0.0.8
 #include "shell.h"
 #include "output.h"
 #include "memmap.h"
+#include "screen.h"
 #include "ps2mouse.h"
 #include "display_info.h"
 
@@ -20,6 +21,7 @@ void kernel_main(unsigned int magic, unsigned int mbi_addr)
     memmap_init(mbi_addr);
     display_init(mbi_addr);
     output_init(mbi_addr);
+    screen_init();
     pmm_init(mbi_addr);
     pmm_selftest();
 
