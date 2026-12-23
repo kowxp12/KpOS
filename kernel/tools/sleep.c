@@ -2,6 +2,7 @@
 #include "shell.h"
 #include "util.h"
 #include "vga.h"
+#include "irq.h"
 
 #define SLEEP_MAX 60
 
@@ -21,6 +22,6 @@ void cmd_sleep(int argc, char **argv)
         return;
     }
 
-    shell_wait(' ', secs * 18, "Sleeping");
+    shell_wait(' ', secs * TICKS_PER_SEC, "Sleeping");
     vga_print("Awake.\n");
 }

@@ -565,8 +565,7 @@ static void cmd_uptime(int argc, char **argv)
     (void)argc;
     (void)argv;
 
-    /* The PIT runs at about 18.2 Hz by default, so 18 ticks is roughly one second */
-    unsigned int secs = irq_ticks() / 18;
+    unsigned int secs = irq_ticks() / TICKS_PER_SEC;
 
     vga_print("Uptime: ");
     print_udec(secs);
@@ -1170,12 +1169,11 @@ int shell_wait(int wake_key, unsigned int timeout_ticks, const char *status)
         if (timed && (int)(now - deadline) >= 0)
             break;
 
-        /* Redraw about every 3 ticks, roughly 6 frames per second */
-        if (first || now - last_draw >= 3) {
+        if (first || now - last_draw >= TICKS_PER_SEC / 6) {
             first = 0;
             last_draw = now;
             frame++;
-            unsigned int left = timed ? (deadline - now + 17) / 18 : 0;
+            unsigned int left = timed ? (deadline - now + TICKS_PER_SEC - 1) / TICKS_PER_SEC : 0;
             splash_draw(frame, status, left, timed);
         }
 
@@ -1207,7 +1205,7 @@ int shell_watch(int wake_key, unsigned int timeout_ticks, void (*draw)(void))
         if (timeout_ticks && (int)(now - deadline) >= 0)
             break;
 
-        if (first || now - last >= 2) {
+        if (first || now - last >= TICKS_PER_SEC / 20) {
             first = 0;
             last = now;
             draw();

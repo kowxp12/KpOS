@@ -13,6 +13,7 @@ const struct command tool_table[] = {
     { "hexdump", "show a file in hex: hexdump <name>", cmd_hexdump,                 0 },
     { "mouse", "show mouse state, or: mouse watch", cmd_mouse,                      0 },
     { "events", "show recent keyboard and mouse events", cmd_events,                0 },
+    { "clock", "show uptime with tenths: clock, or clock watch", cmd_clock,         0 },
 };
 
 const unsigned int tool_count = sizeof(tool_table) / sizeof(tool_table[0]);

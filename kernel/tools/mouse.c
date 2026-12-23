@@ -2,6 +2,7 @@
 #include "ps2mouse.h"
 #include "shell.h"
 #include "vga.h"
+#include "irq.h"
 #include "util.h"
 
 #define WATCH_SECS   10
@@ -90,7 +91,7 @@ void cmd_mouse(int argc, char **argv)
     if (argc >= 2 && str_eq(argv[1], "watch")) {
         vga_print("Move and click the mouse for 10 seconds. Space ends early.\n");
         has_saved = 0;
-        shell_watch(' ', WATCH_SECS * 18, draw_overlay);
+        shell_watch(' ', WATCH_SECS * TICKS_PER_SEC, draw_overlay);
         vga_print("Watch ended.\n");
         return;
     }

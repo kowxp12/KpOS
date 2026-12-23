@@ -1,6 +1,7 @@
 /*
 KpOS Kernel v0.0.8
 */
+#include "pit.h"
 #include "vga.h"
 #include "idt.h"
 #include "pic.h"
@@ -29,6 +30,7 @@ void kernel_main(unsigned int magic, unsigned int mbi_addr)
 
     idt_init();
     pic_init();
+    pit_init();                 /* timer at TICKS_PER_SEC */
     ps2mouse_init();            /* optional: KpOS runs even with no mouse */
     acpi_init();
     __asm__ volatile ("sti");   /* turn interrupts on */

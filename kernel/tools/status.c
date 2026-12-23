@@ -23,8 +23,7 @@ void cmd_status(int argc, char **argv)
     (void)argc;
     (void)argv;
 
-    /* Uptime: the timer runs about 18 times per second */
-    unsigned int secs = irq_ticks() / 18;
+    unsigned int secs = irq_ticks() / TICKS_PER_SEC;
     label("Uptime");
     print_udec(secs / 60);
     vga_print("m ");
