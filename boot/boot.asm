@@ -1,4 +1,3 @@
-
 BITS 32
 
 section .multiboot
@@ -10,7 +9,19 @@ header_start:
     dd header_end - header_start
     dd -(0xE85250D6 + 0 + (header_end - header_start))
 
-    dw 0
+%ifdef WITH_FB
+    ; Graphics build: ask GRUB for an 800x600 framebuffer, 32 bits per pixel.
+    ; Flags 1 = optional, so boot still works if GRUB can't provide it.
+    dw 5                    ; tag type: framebuffer
+    dw 1                    ; flags: optional
+    dd 20                   ; tag size (padding not included)
+    dd 800                  ; width
+    dd 600                  ; height
+    dd 32                   ; bits per pixel
+    dd 0                    ; padding to 8-byte alignment
+%endif
+
+    dw 0                    ; end tag
     dw 0
     dd 8
 header_end:

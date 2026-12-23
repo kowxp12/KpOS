@@ -16,6 +16,8 @@ void cmd_hexdump(int argc, char **argv);
 void cmd_mouse(int argc, char **argv);
 void cmd_events(int argc, char **argv);
 void cmd_clock(int argc, char **argv);
+void cmd_display(int argc, char **argv);
+void cmd_output(int argc, char **argv);
 
 /* The registry the shell reads from */
 extern const struct command tool_table[];
