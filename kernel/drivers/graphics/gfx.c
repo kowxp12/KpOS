@@ -1,4 +1,5 @@
 #include "gfx.h"
+#include "kfont.h"
 
 #define CELL_W 8
 #define CELL_H 16
@@ -61,8 +62,6 @@ void gfx_fill(unsigned int col, unsigned int row, unsigned int w, unsigned int h
     fill_px(col * CELL_W, row * CELL_H, w * CELL_W, h * CELL_H, palette[index & 15]);
 }
 
-/* Placeholder until the pixel font arrives: a solid block per printable
-   character, so positions and colors can be checked. Spaces erase the cell. */
 void gfx_cell(unsigned int col, unsigned int row, char c, unsigned int index)
 {
     if (col >= cols || row >= rows)
@@ -70,8 +69,16 @@ void gfx_cell(unsigned int col, unsigned int row, char c, unsigned int index)
 
     unsigned int x = col * CELL_W;
     unsigned int y = row * CELL_H;
+    unsigned int fg = palette[index & 15];
+    const unsigned char *glyph = &kfont[(unsigned char)c * CELL_H];
 
-    fill_px(x, y, CELL_W, CELL_H, 0x000000);
-    if (c != ' ' && c != '\n')
-        fill_px(x + 1, y + 3, CELL_W - 2, CELL_H - 6, palette[index & 15]);
+    /* Each glyph byte is one row, leftmost pixel in the high bit.
+       Set bits use the text color, clear bits use black. */
+    for (unsigned int r = 0; r < CELL_H; r++) {
+        unsigned char bits = glyph[r];
+        for (unsigned int b = 0; b < CELL_W; b++) {
+            unsigned int rgb = (bits & (0x80 >> b)) ? fg : 0x000000;
+            fb[(y + r) * per_row + (x + b)] = rgb;
+        }
+    }
 }

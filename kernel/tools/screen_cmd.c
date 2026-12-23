@@ -57,5 +57,5 @@ void cmd_screen(int argc, char **argv)
         return;
     }
     show_info();
-    screen_print("Try: screen test\n", C_LABEL);
+    screen_print("Graphics text uses the built-in 8x16 font.\n", C_LABEL);
 }
