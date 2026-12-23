@@ -12,6 +12,7 @@ const struct command tool_table[] = {
     { "suspend", "black screen until Space; keeps your session", cmd_suspend,       0 },
     { "hexdump", "show a file in hex: hexdump <name>", cmd_hexdump,                 0 },
     { "mouse", "show mouse state, or: mouse watch", cmd_mouse,                      0 },
+    { "events", "show recent keyboard and mouse events", cmd_events,                0 },
 };
 
 const unsigned int tool_count = sizeof(tool_table) / sizeof(tool_table[0]);

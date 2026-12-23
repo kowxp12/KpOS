@@ -1,5 +1,6 @@
 #include "ps2mouse.h"
 #include "io.h"
+#include "input_queue.h"
 
 #define DATA_PORT     0x60
 #define STATUS_PORT   0x64      /* read: status, write: controller command */
@@ -14,6 +15,7 @@ static struct mouse_state st;
 static unsigned char packet[3];
 static unsigned int  phase = 0;
 static int fx = 0, fy = 0;      /* sub-cell movement, in mouse counts */
+static unsigned char last_buttons = 0;
 
 static int wait_input_clear(void)
 {
@@ -124,7 +126,13 @@ void ps2mouse_handle(unsigned char b)
     st.packets++;
 
     unsigned char flags = packet[0];
-    st.buttons = flags & 0x07;
+    unsigned char buttons = flags & 0x07;
+    st.buttons = buttons;
+
+    if (buttons != last_buttons) {
+        events_push(EV_MOUSE_BUTTON, buttons, st.x, st.y);
+        last_buttons = buttons;
+    }
 
     /* Overflow bits mean the movement numbers are unreliable. Skip this packet. */
     if (flags & 0xC0)
@@ -141,11 +149,14 @@ void ps2mouse_handle(unsigned char b)
     fx += dx;
     fy -= dy;
 
-    /* One text cell per 12 mouse counts, so small movements still add up */
-    st.x += fx / 12;
-    fx %= 12;
-    st.y += fy / 12;
-    fy %= 12;
+    int old_x = st.x;
+    int old_y = st.y;
+
+    /* One text cell per 4 mouse counts, so small movements still add up */
+    st.x += fx / 4;
+    fx %= 4;
+    st.y += fy / 4;
+    fy %= 4;
 
     if (st.x < 0)
         st.x = 0;
@@ -155,6 +166,9 @@ void ps2mouse_handle(unsigned char b)
         st.y = 0;
     if (st.y > SCREEN_ROWS - 1)
         st.y = SCREEN_ROWS - 1;
+
+    if (st.x != old_x || st.y != old_y)
+        events_push(EV_MOUSE_MOVE, 0, st.x, st.y);
 }
 
 int ps2mouse_get(struct mouse_state *out)

@@ -1,3 +1,4 @@
+#include "input_queue.h"
 #include "keyboard.h"
 #include "shell.h"
 
@@ -133,6 +134,13 @@ const char *keyboard_layout_name(void)
     return cur_name;
 }
 
+/* Every key goes to the event queue first, then to the shell as before */
+static void key_out(int key)
+{
+    events_push(EV_KEY, (unsigned int)key, 0, 0);
+    shell_input(key);
+}
+
 void keyboard_handle(unsigned char scancode)
 {
     if (scancode == SC_EXTENDED) {
@@ -167,18 +175,18 @@ void keyboard_handle(unsigned char scancode)
     /* Extended keys: arrows, Home, End, Delete, keypad Enter */
     if (is_ext) {
         switch (code) {
-        case 0x48: shell_input(KEY_UP);    break;
-        case 0x50: shell_input(KEY_DOWN);  break;
-        case 0x4B: shell_input(KEY_LEFT);  break;
-        case 0x4D: shell_input(KEY_RIGHT); break;
-        case 0x47: shell_input(KEY_HOME);  break;
-        case 0x4F: shell_input(KEY_END);   break;
-        case 0x1C: shell_input('\n');      break;
+        case 0x48: key_out(KEY_UP);    break;
+        case 0x50: key_out(KEY_DOWN);  break;
+        case 0x4B: key_out(KEY_LEFT);  break;
+        case 0x4D: key_out(KEY_RIGHT); break;
+        case 0x47: key_out(KEY_HOME);  break;
+        case 0x4F: key_out(KEY_END);   break;
+        case 0x1C: key_out('\n');      break;
         case 0x53:
             if (ctrl_held && alt_held)
-                shell_input(KEY_CAD);
+                key_out(KEY_CAD);
             else
-                shell_input(KEY_DEL);
+                key_out(KEY_DEL);
             break;
         default:
             break;
@@ -198,9 +206,9 @@ void keyboard_handle(unsigned char scancode)
         if (c >= 'A' && c <= 'Z')
             c += 32;
         if (c >= 'a' && c <= 'z')
-            shell_input(c & 0x1F);
+            key_out(c & 0x1F);
         return;
     }
 
-    shell_input(c);
+    key_out(c);
 }

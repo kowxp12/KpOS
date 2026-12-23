@@ -27,9 +27,10 @@ CFLAGS = -m32 \
          -Ikernel/tools \
          -Ikernel/drivers/mouse \
          -Ikernel/drivers/graphics \
+         -Ikernel/drivers/input \
 
 # Folders where make looks for source files
-vpath %.c   kernel kernel/cpu kernel/drivers kernel/drivers/mouse kernel/drivers/graphics kernel/shell kernel/acpi kernel/mm kernel/fs kernel/lib kernel/tools
+vpath %.c   kernel kernel/cpu kernel/drivers kernel/drivers/mouse kernel/drivers/graphics kernel/drivers/input kernel/shell kernel/acpi kernel/mm kernel/fs kernel/lib kernel/tools
 vpath %.asm kernel/cpu
 
 OBJS = build/boot.o build/kernel.o \
@@ -37,10 +38,10 @@ OBJS = build/boot.o build/kernel.o \
        build/acpi.o build/memmap.o build/pmm.o build/heap.o build/random.o \
        build/ata.o build/block.o build/kpfs.o build/mem.o build/util.o \
        build/idt.o build/pic.o build/irq.o build/interrupts.o \
-       build/ps2mouse.o \
+       build/ps2mouse.o build/input_queue.o \
        build/tools.o build/wc.o build/cp.o build/status.o build/tree.o \
        build/find.o build/keymap.o build/sleep.o build/suspend.o \
-       build/hexdump.o build/mouse.o
+       build/hexdump.o build/mouse.o build/events.o
 
 .PHONY: all iso run clean
 
