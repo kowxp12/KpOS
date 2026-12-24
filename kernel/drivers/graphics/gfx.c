@@ -82,3 +82,24 @@ void gfx_cell(unsigned int col, unsigned int row, char c, unsigned int index)
         }
     }
 }
+
+/* Move the picture up by n character rows, and fill the gap at the bottom */
+void gfx_scroll_up(unsigned int n, unsigned int index)
+{
+    unsigned int dy = n * CELL_H;
+
+    if (dy >= px_h) {
+        gfx_clear(index);
+        return;
+    }
+    for (unsigned int y = 0; y + dy < px_h; y++)
+        for (unsigned int x = 0; x < px_w; x++)
+            fb[y * per_row + x] = fb[(y + dy) * per_row + x];
+    fill_px(0, px_h - dy, px_w, dy, palette[index & 15]);
+}
+
+/* A 2-pixel line under one character cell, used as the cursor */
+void gfx_underline(unsigned int col, unsigned int row, unsigned int index)
+{
+    fill_px(col * CELL_W, row * CELL_H + CELL_H - 2, CELL_W, 2, palette[index & 15]);
+}

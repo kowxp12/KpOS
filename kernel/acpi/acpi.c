@@ -1,5 +1,5 @@
 #include "acpi.h"
-#include "vga.h"
+#include "screen.h"
 #include "io.h"
 
 /* The RSDP: found by searching memory for "RSD PTR " */
@@ -52,9 +52,9 @@ static int sig_eq(const char *a, const char *b, int n)
 static void print_hex(unsigned int value)
 {
     const char *digits = "0123456789ABCDEF";
-    vga_print("0x");
+    screen_print("0x");
     for (int shift = 28; shift >= 0; shift -= 4)
-        vga_putchar(digits[(value >> shift) & 0xF]);
+        screen_putchar(digits[(value >> shift) & 0xF]);
 }
 
 /* Search the BIOS area in 16-byte steps for the RSDP signature */
@@ -129,13 +129,13 @@ int acpi_init(void)
     const struct rsdp *r = find_rsdp();
 
     if (!r) {
-        vga_print("ACPI: RSDP not found\n");
+        screen_print("ACPI: RSDP not found\n");
         return -1;
     }
 
     fadt = find_table(r, "FACP");
     if (!fadt) {
-        vga_print("ACPI: FADT not found\n");
+        screen_print("ACPI: FADT not found\n");
         return -1;
     }
 
@@ -146,22 +146,22 @@ int acpi_init(void)
 
     const struct sdt_header *dsdt = (const struct sdt_header *)dsdt_addr;
     if (!checksum_ok(dsdt, dsdt->length)) {
-        vga_print("ACPI: DSDT checksum failed\n");
+        screen_print("ACPI: DSDT checksum failed\n");
         return -1;
     }
 
     if (!find_s5(dsdt)) {
-        vga_print("ACPI: _S5 not found\n");
+        screen_print("ACPI: _S5 not found\n");
         return -1;
     }
 
-    vga_print("ACPI: PM1a port = ");
+    screen_print("ACPI: PM1a port = ");
     print_hex(pm1a_cnt);
-    vga_putchar('\n');
+    screen_putchar('\n');
 
-    vga_print("ACPI: S5 sleep type = ");
+    screen_print("ACPI: S5 sleep type = ");
     print_hex(slp_typa);
-    vga_putchar('\n');
+    screen_putchar('\n');
 
     return 0;
 }
@@ -169,7 +169,7 @@ int acpi_init(void)
 void acpi_poweroff(void)
 {
     if (pm1a_cnt == 0) {
-        vga_print("ACPI: no power-off port available\n");
+        screen_print("ACPI: no power-off port available\n");
         return;
     }
 
@@ -177,6 +177,6 @@ void acpi_poweroff(void)
     outw(pm1a_cnt, value);
 
     /* If we're still running, the write didn't power the machine off */
-    vga_print("ACPI: power-off request sent, but machine is still running\n");
+    screen_print("ACPI: power-off request sent, but machine is still running\n");
 }
 

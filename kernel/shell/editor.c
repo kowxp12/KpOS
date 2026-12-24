@@ -1,5 +1,5 @@
 #include "editor.h"
-#include "vga.h"
+#include "screen.h"
 #include "kpfs.h"
 
 #define EDIT_MAX      2048
@@ -66,17 +66,17 @@ static void draw_footer(void)
 
     unsigned int i = 0;
     for (; i < SCREEN_COLS && text[i]; i++)
-        vga_put_at(FOOTER_ROW * SCREEN_COLS + i, text[i], FOOTER_COLOR);
+        screen_put_at(FOOTER_ROW * SCREEN_COLS + i, text[i], FOOTER_COLOR);
     for (; i < SCREEN_COLS; i++)
-        vga_put_at(FOOTER_ROW * SCREEN_COLS + i, ' ', FOOTER_COLOR);
+        screen_put_at(FOOTER_ROW * SCREEN_COLS + i, ' ', FOOTER_COLOR);
 }
 
 /* Redraw the whole file. The cursor ends up after the last character. */
 static void redraw(void)
 {
-    vga_clear();
+    screen_clear();
     for (unsigned int i = 0; i < len; i++)
-        vga_putchar(buf[i]);
+        screen_putchar(buf[i]);
     draw_footer();
 }
 

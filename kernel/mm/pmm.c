@@ -1,5 +1,5 @@
 #include "pmm.h"
-#include "vga.h"
+#include "screen.h"
 
 #define PAGE_SIZE   4096u
 #define PAGE_COUNT  1048576u      /* 4 GB / 4 KB */
@@ -137,9 +137,9 @@ unsigned int pmm_free_pages(void)
 static void print_hex(unsigned int value)
 {
     const char *digits = "0123456789ABCDEF";
-    vga_print("0x");
+    screen_print("0x");
     for (int shift = 28; shift >= 0; shift -= 4)
-        vga_putchar(digits[(value >> shift) & 0xF]);
+        screen_putchar(digits[(value >> shift) & 0xF]);
 }
 
 void pmm_selftest(void)
@@ -147,15 +147,15 @@ void pmm_selftest(void)
     void *a = pmm_alloc_page();
     void *b = pmm_alloc_page();
 
-    vga_print("PMM: alloc A = ");
+    screen_print("PMM: alloc A = ");
     print_hex((unsigned int)(unsigned long)a);
-    vga_print("  alloc B = ");
+    screen_print("  alloc B = ");
     print_hex((unsigned int)(unsigned long)b);
-    vga_putchar('\n');
+    screen_putchar('\n');
 
     pmm_free_page(a);
     pmm_free_page(b);
-    vga_print("PMM: pages freed, free count = ");
+    screen_print("PMM: pages freed, free count = ");
     print_hex(pmm_free_pages());
-    vga_putchar('\n');
+    screen_putchar('\n');
 }

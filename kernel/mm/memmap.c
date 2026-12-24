@@ -1,5 +1,5 @@
 #include "memmap.h"
-#include "vga.h"
+#include "screen.h"
 
 #define TAG_END        0
 #define TAG_MMAP       6
@@ -29,9 +29,9 @@ struct mb_mmap_entry {
 static void print_hex(unsigned int value)
 {
     const char *digits = "0123456789ABCDEF";
-    vga_print("0x");
+    screen_print("0x");
     for (int shift = 28; shift >= 0; shift -= 4)
-        vga_putchar(digits[(value >> shift) & 0xF]);
+        screen_putchar(digits[(value >> shift) & 0xF]);
 }
 
 static void print_dec(unsigned int value)
@@ -46,7 +46,7 @@ static void print_dec(unsigned int value)
         value /= 10;
     }
     while (i > 0)
-        vga_putchar(buf[--i]);
+        screen_putchar(buf[--i]);
 }
 
 static void print_mmap(const struct mb_mmap_tag *tag)
@@ -55,7 +55,7 @@ static void print_mmap(const struct mb_mmap_tag *tag)
     const unsigned char *end = p + tag->size;
     unsigned int total_mb = 0;
 
-    vga_print("Memory map:\n");
+    screen_print("Memory map:\n");
 
     /* Entries start right after the 16-byte tag header */
     for (const unsigned char *e = p + 16; e + tag->entry_size <= end;
@@ -67,23 +67,23 @@ static void print_mmap(const struct mb_mmap_tag *tag)
         unsigned int base_lo = (unsigned int)m->base;
         unsigned int len_mb  = (unsigned int)(m->length / (1024 * 1024));
 
-        vga_print("  ");
+        screen_print("  ");
         print_hex(base_lo);
-        vga_print("  ");
+        screen_print("  ");
         print_dec(len_mb);
-        vga_print(" MB  ");
+        screen_print(" MB  ");
 
         if (m->type == MMAP_AVAILABLE) {
-            vga_print("usable\n");
+            screen_print("usable\n");
             total_mb += len_mb;
         } else {
-            vga_print("reserved\n");
+            screen_print("reserved\n");
         }
     }
 
-    vga_print("Usable RAM: ");
+    screen_print("Usable RAM: ");
     print_dec(total_mb);
-    vga_print(" MB\n");
+    screen_print(" MB\n");
 }
 
 void memmap_init(unsigned int mbi_addr)
@@ -111,5 +111,5 @@ void memmap_init(unsigned int mbi_addr)
         p += (tag->size + 7) & ~7u;
     }
 
-    vga_print("Memory map not found\n");
+    screen_print("Memory map not found\n");
 }

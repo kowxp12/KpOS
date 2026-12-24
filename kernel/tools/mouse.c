@@ -1,7 +1,7 @@
 #include "tools.h"
 #include "ps2mouse.h"
 #include "shell.h"
-#include "vga.h"
+#include "screen.h"
 #include "irq.h"
 #include "util.h"
 
@@ -12,7 +12,7 @@
 
 static unsigned int put_char(unsigned int col, char c)
 {
-    vga_put_at(OVERLAY_ROW * 80 + col, c, OVERLAY_FG);
+    screen_put_at(OVERLAY_ROW * 80 + col, c, OVERLAY_FG);
     return col + 1;
 }
 
@@ -61,7 +61,7 @@ static void draw_overlay(void)
 
     /* 1. Put back the cell the pointer covered last frame */
     if (has_saved)
-        vga_write_cell(saved_idx, saved_cell);
+        screen_write_cell(saved_idx, saved_cell);
 
     /* 2. Draw the readout (it may overwrite cells, which is fine) */
     unsigned int c = OVERLAY_COL;
@@ -79,9 +79,9 @@ static void draw_overlay(void)
     /* 3. Save what is now at the pointer position, then draw the pointer */
     unsigned int idx = (unsigned int)s.y * 80 + (unsigned int)s.x;
     saved_idx = idx;
-    saved_cell = vga_read_cell(idx);
+    saved_cell = screen_read_cell(idx);
     has_saved = 1;
-    vga_write_cell(idx, inverted(saved_cell));
+    screen_write_cell(idx, inverted(saved_cell));
 }
 
 void cmd_mouse(int argc, char **argv)
@@ -89,26 +89,26 @@ void cmd_mouse(int argc, char **argv)
     struct mouse_state s;
 
     if (argc >= 2 && str_eq(argv[1], "watch")) {
-        vga_print("Move and click the mouse for 10 seconds. Space ends early.\n");
+        screen_print("Move and click the mouse for 10 seconds. Space ends early.\n");
         has_saved = 0;
         shell_watch(' ', WATCH_SECS * TICKS_PER_SEC, draw_overlay);
-        vga_print("Watch ended.\n");
+        screen_print("Watch ended.\n");
         return;
     }
 
     if (!ps2mouse_get(&s)) {
-        vga_wprint("Mouse: not found\n");
+        screen_wprint("Mouse: not found\n");
         return;
     }
 
-    vga_print("Mouse: ready\n");
-    vga_print("Position: column ");
+    screen_print("Mouse: ready\n");
+    screen_print("Position: column ");
     print_udec((unsigned int)s.x);
-    vga_print(", row ");
+    screen_print(", row ");
     print_udec((unsigned int)s.y);
-    vga_putchar('\n');
-    vga_print("Packets received: ");
+    screen_putchar('\n');
+    screen_print("Packets received: ");
     print_udec(s.packets);
-    vga_putchar('\n');
-    vga_print("Try: mouse watch\n");
+    screen_putchar('\n');
+    screen_print("Try: mouse watch\n");
 }

@@ -2,7 +2,7 @@
 KpOS Kernel v0.0.8
 */
 #include "pit.h"
-#include "vga.h"
+#include "screen.h"
 #include "idt.h"
 #include "pic.h"
 #include "pmm.h"
@@ -17,7 +17,7 @@ KpOS Kernel v0.0.8
 
 void kernel_main(unsigned int magic, unsigned int mbi_addr)
 {
-    vga_clear();
+    screen_clear();
     memmap_init(mbi_addr);
     display_init(mbi_addr);
     output_init(mbi_addr);
@@ -29,7 +29,7 @@ void kernel_main(unsigned int magic, unsigned int mbi_addr)
     heap_selftest();
 
     if (magic != 0x36D76289) {
-        vga_print("KpOS: Invalid boot magic.\n");
+        screen_print("KpOS: Invalid boot magic.\n");
         for (;;)
             __asm__ volatile ("hlt");
     }
@@ -41,7 +41,7 @@ void kernel_main(unsigned int magic, unsigned int mbi_addr)
     acpi_init();
     __asm__ volatile ("sti");   /* turn interrupts on */
 
-    vga_clear();
+    screen_clear();
 
     shell_init();
 

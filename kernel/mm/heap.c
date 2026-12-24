@@ -1,5 +1,5 @@
 #include "heap.h"
-#include "vga.h"
+#include "screen.h"
 
 #define HEAP_SIZE  (256 * 1024)
 #define ALIGN_MASK 15u           /* every block is a multiple of 16 bytes */
@@ -73,9 +73,9 @@ void kfree(void *ptr)
 static void print_hex(unsigned int value)
 {
     const char *digits = "0123456789ABCDEF";
-    vga_print("0x");
+    screen_print("0x");
     for (int shift = 28; shift >= 0; shift -= 4)
-        vga_putchar(digits[(value >> shift) & 0xF]);
+        screen_putchar(digits[(value >> shift) & 0xF]);
 }
 
 void heap_selftest(void)
@@ -83,19 +83,19 @@ void heap_selftest(void)
     void *a = kmalloc(100);
     void *b = kmalloc(2000);
 
-    vga_print("HEAP: a = ");
+    screen_print("HEAP: a = ");
     print_hex((unsigned int)(unsigned long)a);
-    vga_print("  b = ");
+    screen_print("  b = ");
     print_hex((unsigned int)(unsigned long)b);
-    vga_putchar('\n');
+    screen_putchar('\n');
 
     /* Free a, then allocate something smaller. It should reuse a's spot. */
     kfree(a);
     void *c = kmalloc(50);
 
-    vga_print("HEAP: c = ");
+    screen_print("HEAP: c = ");
     print_hex((unsigned int)(unsigned long)c);
-    vga_print(c == a ? " (reused a)\n" : " (new spot)\n");
+    screen_print(c == a ? " (reused a)\n" : " (new spot)\n");
 
     kfree(b);
     kfree(c);

@@ -1,6 +1,6 @@
 #include "kpfs.h"
 #include "block.h"
-#include "vga.h"
+#include "screen.h"
 #include "random.h"
 
 #define KPFS_VERSION     2
@@ -175,9 +175,9 @@ static int need_fs(void)
     if (r == 0)
         return 0;
     if (r == -2)
-        vga_wprint("This disk uses KPFS v1. Type: format yes\n");
+        screen_wprint("This disk uses KPFS v1. Type: format yes\n");
     else
-        vga_wprint("No formatted KPFS disk. Type: format yes\n");
+        screen_wprint("No formatted KPFS disk. Type: format yes\n");
     return -1;
 }
 
@@ -343,8 +343,8 @@ static void print_path(uint32_t id)
         return;
 
     print_path(e.parent);
-    vga_putchar('/');
-    vga_print(e.name);
+    screen_putchar('/');
+    screen_print(e.name);
 }
 
 /* ---- File data space ---- */
@@ -444,13 +444,13 @@ static int delete_tree(uint32_t id)
 int kpfs_format(void)
 {
     if (block_init() != 0) {
-        vga_eprint("No disk found. Run 'disks' to check.\n");
+        screen_eprint("No disk found. Run 'disks' to check.\n");
         return -1;
     }
 
     uint64_t total = block_sectors();
     if (total < 64) {
-        vga_eprint("Disk is too small for KPFS.\n");
+        screen_eprint("Disk is too small for KPFS.\n");
         return -1;
     }
 
@@ -462,7 +462,7 @@ int kpfs_format(void)
     uint64_t file_start = dir_start + dr;
 
     if (file_start + 16 > total) {
-        vga_eprint("Disk is too small for the layout.\n");
+        screen_eprint("Disk is too small for the layout.\n");
         return -1;
     }
 
@@ -493,21 +493,21 @@ int kpfs_format(void)
     /* Step 1: invalidate the old superblock */
     zero_bytes(sec, KPFS_SECTOR);
     if (block_write(0, sec) != 0) {
-        vga_eprint("Failed to invalidate the old superblock.\n");
+        screen_eprint("Failed to invalidate the old superblock.\n");
         return -1;
     }
 
     /* Step 2: erase every other sector */
-    vga_print("Erasing disk");
+    screen_print("Erasing disk");
     for (uint64_t s = 1; s < total; s++) {
         if (block_write(s, sec) != 0) {
-            vga_eprint("Erase failed.\n");
+            screen_eprint("Erase failed.\n");
             return -1;
         }
         if (s % 256 == 0)
-            vga_putchar('.');
+            screen_putchar('.');
     }
-    vga_putchar('\n');
+    screen_putchar('\n');
 
     /* Step 3: root folder entry */
     copy_bytes(&sb, &nsb, sizeof(sb));
@@ -519,36 +519,36 @@ int kpfs_format(void)
     root.start = dir_start;
 
     if (entry_put(0, &root) != 0) {
-        vga_eprint("Failed to write the root folder.\n");
+        screen_eprint("Failed to write the root folder.\n");
         return -1;
     }
 
     /* Step 4: superblock last */
     if (write_super() != 0) {
-        vga_eprint("Failed to write the superblock.\n");
+        screen_eprint("Failed to write the superblock.\n");
         return -1;
     }
 
     cur_dir = ROOT_ID;
 
-    vga_print("Formatted as KPFS v2.\n");
-    vga_print("  Total sectors:  ");
-    vga_print_u64(total);
-    vga_print(" (");
-    vga_print_u64(total >> 11);
-    vga_print(" MB)\n");
-    vga_print("  Superblock:     sector 0\n");
-    vga_print("  Entry table:    sectors 1-");
-    vga_print_u64(et);
-    vga_print("\n");
-    vga_print("  Folder data:    ");
-    vga_print_u64(dr);
-    vga_print(" folders max, from sector ");
-    vga_print_u64(dir_start);
-    vga_print("\n");
-    vga_print("  File data:      from sector ");
-    vga_print_u64(file_start);
-    vga_print("\n");
+    screen_print("Formatted as KPFS v2.\n");
+    screen_print("  Total sectors:  ");
+    screen_print_u64(total);
+    screen_print(" (");
+    screen_print_u64(total >> 11);
+    screen_print(" MB)\n");
+    screen_print("  Superblock:     sector 0\n");
+    screen_print("  Entry table:    sectors 1-");
+    screen_print_u64(et);
+    screen_print("\n");
+    screen_print("  Folder data:    ");
+    screen_print_u64(dr);
+    screen_print(" folders max, from sector ");
+    screen_print_u64(dir_start);
+    screen_print("\n");
+    screen_print("  File data:      from sector ");
+    screen_print_u64(file_start);
+    screen_print("\n");
     return 0;
 }
 
@@ -566,7 +566,7 @@ int kpfs_list(void)
 
     struct kpfs_entry dir;
     if (load_dir(cur_dir, &dir) != 0) {
-        vga_eprint("Current folder is missing.\n");
+        screen_eprint("Current folder is missing.\n");
         return -1;
     }
 
@@ -576,21 +576,21 @@ int kpfs_list(void)
         if (find_by_id(kids[n], &e) != 0)
             continue;
 
-        vga_print("  ");
-        vga_print(e.name);
+        screen_print("  ");
+        screen_print(e.name);
         if (e.type == TYPE_DIR)
-            vga_putchar('/');
+            screen_putchar('/');
         else {
-            vga_print("  ");
-            vga_print_u64(e.size);
-            vga_print(" bytes");
+            screen_print("  ");
+            screen_print_u64(e.size);
+            screen_print(" bytes");
         }
-        vga_putchar('\n');
+        screen_putchar('\n');
         count++;
     }
 
     if (count == 0)
-        vga_print("No files or folders.\n");
+        screen_print("No files or folders.\n");
     return 0;
 }
 
@@ -600,7 +600,7 @@ int kpfs_mkdir(const char *name)
         return -1;
 
     if (!valid_name(name)) {
-        vga_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
+        screen_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
         return -1;
     }
 
@@ -608,9 +608,9 @@ int kpfs_mkdir(const char *name)
     if (make_folder(cur_dir, name, &id) != 0)
         return -1;
 
-    vga_print("Created folder ");
-    vga_print(name);
-    vga_print("/\n");
+    screen_print("Created folder ");
+    screen_print(name);
+    screen_print("/\n");
     return 0;
 }
 
@@ -628,7 +628,7 @@ int kpfs_cd(const char *name)
 
     struct kpfs_entry here;
     if (find_by_id(cur_dir, &here) != 0) {
-        vga_eprint("Current folder is missing.\n");
+        screen_eprint("Current folder is missing.\n");
         return -1;
     }
     if (streq(name, "..")) {
@@ -642,9 +642,9 @@ int kpfs_cd(const char *name)
         return 0;
     }
 
-    vga_wprint("No folder named ");
-    vga_wprint(name);
-    vga_putchar('\n');
+    screen_wprint("No folder named ");
+    screen_wprint(name);
+    screen_putchar('\n');
     return -1;
 }
 
@@ -654,10 +654,10 @@ int kpfs_pwd(void)
         return -1;
 
     if (cur_dir == ROOT_ID) {
-        vga_print("/\n");
+        screen_print("/\n");
     } else {
         print_path(cur_dir);
-        vga_putchar('\n');
+        screen_putchar('\n');
     }
     return 0;
 }
@@ -671,14 +671,14 @@ int kpfs_write(const char *name, const char *data, unsigned int len)
         return -1;
 
     if (!valid_name(name)) {
-        vga_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
+        screen_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
         return -1;
     }
 
     struct kpfs_entry ne;
     int exists = (child_lookup(cur_dir, name, &ne, 0) == 0);
     if (exists && ne.type == TYPE_DIR) {
-        vga_wprint("A folder with that name already exists here.\n");
+        screen_wprint("A folder with that name already exists here.\n");
         return -1;
     }
 
@@ -686,21 +686,21 @@ int kpfs_write(const char *name, const char *data, unsigned int len)
     if (exists) {
         /* Keep the same ID, name, and parent. Only the storage fields change. */
         if (find_at(ne.id, &ne, &slot) != 0) {
-            vga_eprint("Read error.\n");
+            screen_eprint("Read error.\n");
             return -1;
         }
     } else {
         struct kpfs_entry dir;
         if (load_dir(cur_dir, &dir) != 0) {
-            vga_eprint("Current folder is missing.\n");
+            screen_eprint("Current folder is missing.\n");
             return -1;
         }
         if (count_kids() >= CHILDREN_MAX) {
-            vga_wprint("This folder is full.\n");
+            screen_wprint("This folder is full.\n");
             return -1;
         }
         if (find_free_slot(&slot) != 0) {
-            vga_wprint("The entry table is full.\n");
+            screen_wprint("The entry table is full.\n");
             return -1;
         }
         zero_bytes(&ne, sizeof(ne));
@@ -713,7 +713,7 @@ int kpfs_write(const char *name, const char *data, unsigned int len)
     uint64_t start = sb.file_start;
 
     if (need > 0 && find_run(need, &start) != 0) {
-        vga_wprint("Not enough free space.\n");
+        screen_wprint("Not enough free space.\n");
         return -1;
     }
 
@@ -726,7 +726,7 @@ int kpfs_write(const char *name, const char *data, unsigned int len)
         zero_bytes(sec, KPFS_SECTOR);
         copy_bytes(sec, data + off, n);
         if (block_write(start + k, sec) != 0) {
-            vga_eprint("Write failed. The old file is unchanged.\n");
+            screen_eprint("Write failed. The old file is unchanged.\n");
             return -1;
         }
     }
@@ -736,7 +736,7 @@ int kpfs_write(const char *name, const char *data, unsigned int len)
         ne.id = sb.next_id;
         sb.next_id++;
         if (write_super() != 0) {
-            vga_eprint("Write failed. Nothing was changed.\n");
+            screen_eprint("Write failed. Nothing was changed.\n");
             return -1;
         }
     }
@@ -747,21 +747,21 @@ int kpfs_write(const char *name, const char *data, unsigned int len)
     ne.alloc = need;
 
     if (entry_put(slot, &ne) != 0) {
-        vga_eprint("Could not update the entry table. The old file is unchanged.\n");
+        screen_eprint("Could not update the entry table. The old file is unchanged.\n");
         return -1;
     }
 
     /* Step 4: a new file joins its folder last, so a failure leaves nothing visible */
     if (!exists && link_child(cur_dir, ne.id) != 0) {
-        vga_eprint("Could not add the file to its folder.\n");
+        screen_eprint("Could not add the file to its folder.\n");
         return -1;
     }
 
-    vga_print(exists ? "Replaced " : "Saved ");
-    vga_print(name);
-    vga_print(" (");
-    vga_print_u64(len);
-    vga_print(" bytes)\n");
+    screen_print(exists ? "Replaced " : "Saved ");
+    screen_print(name);
+    screen_print(" (");
+    screen_print_u64(len);
+    screen_print(" bytes)\n");
     return 0;
 }
 
@@ -772,14 +772,14 @@ int kpfs_read(const char *name)
 
     struct kpfs_entry e;
     if (child_lookup(cur_dir, name, &e, 0) != 0) {
-        vga_wprint("No file named ");
-        vga_wprint(name);
-        vga_putchar('\n');
+        screen_wprint("No file named ");
+        screen_wprint(name);
+        screen_putchar('\n');
         return -1;
     }
     if (e.type != TYPE_FILE) {
-        vga_wprint(name);
-        vga_wprint(" is a folder. Use cd to open it.\n");
+        screen_wprint(name);
+        screen_wprint(" is a folder. Use cd to open it.\n");
         return -1;
     }
 
@@ -787,7 +787,7 @@ int kpfs_read(const char *name)
     uint64_t remaining = e.size;
     for (uint64_t k = 0; k < e.alloc && remaining > 0; k++) {
         if (block_read(e.start + k, sec) != 0) {
-            vga_eprint("Read failed.\n");
+            screen_eprint("Read failed.\n");
             return -1;
         }
 
@@ -795,13 +795,13 @@ int kpfs_read(const char *name)
         for (unsigned int i = 0; i < n; i++) {
             unsigned char u = (unsigned char)sec[i];
             if (u == '\n' || (u >= 0x20 && u != 0x7F))
-                vga_putchar((char)u);
+                screen_putchar((char)u);
             else
-                vga_putchar('.');
+                screen_putchar('.');
         }
         remaining -= n;
     }
-    vga_putchar('\n');
+    screen_putchar('\n');
     return 0;
 }
 
@@ -816,19 +816,19 @@ int kpfs_load(const char *name, char *buf, unsigned int max, unsigned int *len)
         return 1;                       /* not found: the editor starts a new file */
 
     if (e.type != TYPE_FILE) {
-        vga_wprint(name);
-        vga_wprint(" is a folder. Use cd to open it.\n");
+        screen_wprint(name);
+        screen_wprint(" is a folder. Use cd to open it.\n");
         return -1;
     }
     if (e.size > max) {
-        vga_eprint("File is too large for the editor.\n");
+        screen_eprint("File is too large for the editor.\n");
         return -1;
     }
 
     uint64_t remaining = e.size;
     for (uint64_t k = 0; k < e.alloc && remaining > 0; k++) {
         if (block_read(e.start + k, sec) != 0) {
-            vga_eprint("Read failed.\n");
+            screen_eprint("Read failed.\n");
             return -1;
         }
         unsigned int n = remaining > KPFS_SECTOR ? KPFS_SECTOR : (unsigned int)remaining;
@@ -848,53 +848,53 @@ int kpfs_remove(const char *name, int force)
 
     struct kpfs_entry e;
     if (child_lookup(cur_dir, name, &e, 0) != 0) {
-        vga_wprint("No file or folder named ");
-        vga_wprint(name);
-        vga_putchar('\n');
+        screen_wprint("No file or folder named ");
+        screen_wprint(name);
+        screen_putchar('\n');
         return -1;
     }
 
     if (e.type == TYPE_DIR) {
         /* Never delete a folder we're inside, or any folder above us */
         if (is_inside(cur_dir, e.id)) {
-            vga_eprint("You are inside that folder. Use cd to leave it first.\n");
+            screen_eprint("You are inside that folder. Use cd to leave it first.\n");
             return -1;
         }
 
         struct kpfs_entry d;
         if (load_dir(e.id, &d) != 0) {
-            vga_eprint("Read error.\n");
+            screen_eprint("Read error.\n");
             return -1;
         }
 
         unsigned int count = count_kids();
         if (count > 0 && !force) {
-            vga_wprint("Folder ");
-            vga_wprint(name);
-            vga_wprint(" has ");
-            vga_print_u64(count);
-            vga_wprint(" items. Use: rm -y ");
-            vga_wprint(name);
-            vga_putchar('\n');
+            screen_wprint("Folder ");
+            screen_wprint(name);
+            screen_wprint(" has ");
+            screen_print_u64(count);
+            screen_wprint(" items. Use: rm -y ");
+            screen_wprint(name);
+            screen_putchar('\n');
             return -1;
         }
     }
 
     /* Step 1: unlink from the current folder. This is the commit point. */
     if (unlink_child(cur_dir, e.id) != 0) {
-        vga_eprint("Could not update the folder. Nothing was changed.\n");
+        screen_eprint("Could not update the folder. Nothing was changed.\n");
         return -1;
     }
 
     /* Step 2: free the item, and everything inside it for folders */
     if (delete_tree(e.id) != 0) {
-        vga_eprint("Delete partly finished. Run ls to check.\n");
+        screen_eprint("Delete partly finished. Run ls to check.\n");
         return -1;
     }
 
-    vga_print(e.type == TYPE_DIR ? "Deleted folder " : "Deleted ");
-    vga_print(name);
-    vga_putchar('\n');
+    screen_print(e.type == TYPE_DIR ? "Deleted folder " : "Deleted ");
+    screen_print(name);
+    screen_putchar('\n');
     return 0;
 }
 
@@ -924,9 +924,9 @@ static int resolve_dest(const char *name, uint32_t *out)
         return 0;
     }
 
-    vga_wprint("No folder named ");
-    vga_wprint(name);
-    vga_putchar('\n');
+    screen_wprint("No folder named ");
+    screen_wprint(name);
+    screen_putchar('\n');
     return -1;
 }
 
@@ -938,9 +938,9 @@ int kpfs_move(const char *name, const char *dest)
 
     struct kpfs_entry e;
     if (child_lookup(cur_dir, name, &e, 0) != 0) {
-        vga_wprint("No file or folder named ");
-        vga_wprint(name);
-        vga_putchar('\n');
+        screen_wprint("No file or folder named ");
+        screen_wprint(name);
+        screen_putchar('\n');
         return -1;
     }
 
@@ -949,60 +949,60 @@ int kpfs_move(const char *name, const char *dest)
         return -1;
 
     if (dest_id == cur_dir) {
-        vga_wprint("It is already in that folder.\n");
+        screen_wprint("It is already in that folder.\n");
         return -1;
     }
     if (e.type == TYPE_DIR && is_inside(dest_id, e.id)) {
-        vga_eprint("A folder can't be moved into itself or one of its subfolders.\n");
+        screen_eprint("A folder can't be moved into itself or one of its subfolders.\n");
         return -1;
     }
 
     struct kpfs_entry clash;
     if (child_lookup(dest_id, name, &clash, 0) == 0) {
-        vga_wprint("That folder already has an item with that name.\n");
+        screen_wprint("That folder already has an item with that name.\n");
         return -1;
     }
 
     struct kpfs_entry dd;
     if (load_dir(dest_id, &dd) != 0) {
-        vga_eprint("Destination folder is missing.\n");
+        screen_eprint("Destination folder is missing.\n");
         return -1;
     }
     if (count_kids() >= CHILDREN_MAX) {
-        vga_wprint("The destination folder is full.\n");
+        screen_wprint("The destination folder is full.\n");
         return -1;
     }
 
     uint32_t slot;
     struct kpfs_entry live;
     if (find_at(e.id, &live, &slot) != 0) {
-        vga_eprint("Read error.\n");
+        screen_eprint("Read error.\n");
         return -1;
     }
 
     /* Step 1: add to the destination. If this fails, nothing has changed. */
     if (link_child(dest_id, e.id) != 0) {
-        vga_eprint("Move failed. Nothing was changed.\n");
+        screen_eprint("Move failed. Nothing was changed.\n");
         return -1;
     }
 
     /* Step 2: remove from the source. If this fails, undo step 1. */
     if (unlink_child(cur_dir, e.id) != 0) {
         unlink_child(dest_id, e.id);
-        vga_eprint("Move failed. Nothing was changed.\n");
+        screen_eprint("Move failed. Nothing was changed.\n");
         return -1;
     }
 
     /* Step 3: record the new parent */
     live.parent = dest_id;
     if (entry_put(slot, &live) != 0) {
-        vga_eprint("Move partly finished. Check the folders with ls.\n");
+        screen_eprint("Move partly finished. Check the folders with ls.\n");
         return -1;
     }
 
-    vga_print("Moved ");
-    vga_print(name);
-    vga_putchar('\n');
+    screen_print("Moved ");
+    screen_print(name);
+    screen_putchar('\n');
     return 0;
 }
 
@@ -1013,42 +1013,42 @@ int kpfs_rename(const char *old_name, const char *new_name)
         return -1;
 
     if (!valid_name(new_name)) {
-        vga_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
+        screen_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
         return -1;
     }
 
     struct kpfs_entry e;
     if (child_lookup(cur_dir, old_name, &e, 0) != 0) {
-        vga_wprint("No file or folder named ");
-        vga_wprint(old_name);
-        vga_putchar('\n');
+        screen_wprint("No file or folder named ");
+        screen_wprint(old_name);
+        screen_putchar('\n');
         return -1;
     }
 
     struct kpfs_entry clash;
     if (child_lookup(cur_dir, new_name, &clash, 0) == 0) {
-        vga_wprint("A file or folder with that name already exists here.\n");
+        screen_wprint("A file or folder with that name already exists here.\n");
         return -1;
     }
 
     uint32_t slot;
     struct kpfs_entry live;
     if (find_at(e.id, &live, &slot) != 0) {
-        vga_eprint("Read error.\n");
+        screen_eprint("Read error.\n");
         return -1;
     }
 
     set_name(&live, new_name);
     if (entry_put(slot, &live) != 0) {
-        vga_eprint("Could not rename. Nothing was changed.\n");
+        screen_eprint("Could not rename. Nothing was changed.\n");
         return -1;
     }
 
-    vga_print("Renamed ");
-    vga_print(old_name);
-    vga_print(" to ");
-    vga_print(new_name);
-    vga_putchar('\n');
+    screen_print("Renamed ");
+    screen_print(old_name);
+    screen_print(" to ");
+    screen_print(new_name);
+    screen_putchar('\n');
     return 0;
 }
 
@@ -1066,29 +1066,29 @@ static int make_folder(uint32_t parent_id, const char *name, uint32_t *out_id)
 {
     struct kpfs_entry dup;
     if (child_lookup(parent_id, name, &dup, 0) == 0) {
-        vga_wprint("A file or folder with that name already exists here.\n");
+        screen_wprint("A file or folder with that name already exists here.\n");
         return -1;
     }
 
     struct kpfs_entry parent;
     if (load_dir(parent_id, &parent) != 0) {
-        vga_eprint("Parent folder is missing.\n");
+        screen_eprint("Parent folder is missing.\n");
         return -1;
     }
     if (count_kids() >= CHILDREN_MAX) {
-        vga_wprint("This folder is full.\n");
+        screen_wprint("This folder is full.\n");
         return -1;
     }
 
     uint32_t slot;
     if (find_free_slot(&slot) != 0) {
-        vga_wprint("The entry table is full.\n");
+        screen_wprint("The entry table is full.\n");
         return -1;
     }
 
     uint64_t dir_sector;
     if (find_free_dir_sector(&dir_sector) != 0) {
-        vga_wprint("No room for more folders on this disk.\n");
+        screen_wprint("No room for more folders on this disk.\n");
         return -1;
     }
 
@@ -1097,7 +1097,7 @@ static int make_folder(uint32_t parent_id, const char *name, uint32_t *out_id)
     /* Step 1: empty child list for the new folder */
     zero_bytes(kids, sizeof(kids));
     if (block_write(dir_sector, kids) != 0) {
-        vga_eprint("Write failed. Nothing was changed.\n");
+        screen_eprint("Write failed. Nothing was changed.\n");
         return -1;
     }
 
@@ -1110,20 +1110,20 @@ static int make_folder(uint32_t parent_id, const char *name, uint32_t *out_id)
     ne.type = TYPE_DIR;
     ne.start = dir_sector;
     if (entry_put(slot, &ne) != 0) {
-        vga_eprint("Write failed. Nothing was changed.\n");
+        screen_eprint("Write failed. Nothing was changed.\n");
         return -1;
     }
 
     /* Step 3: advance the ID counter */
     sb.next_id++;
     if (write_super() != 0) {
-        vga_eprint("Write failed. Nothing was changed.\n");
+        screen_eprint("Write failed. Nothing was changed.\n");
         return -1;
     }
 
     /* Step 4: commit by adding the ID to the parent's list */
     if (link_child(parent_id, new_id) != 0) {
-        vga_eprint("Could not update the parent folder.\n");
+        screen_eprint("Could not update the parent folder.\n");
         return -1;
     }
 
@@ -1140,19 +1140,19 @@ static int copy_file(const struct kpfs_entry *src, uint32_t parent_id, const cha
     if (load_dir(parent_id, &dir) != 0)
         return -1;
     if (count_kids() >= CHILDREN_MAX) {
-        vga_wprint("A folder is full.\n");
+        screen_wprint("A folder is full.\n");
         return -1;
     }
 
     uint32_t slot;
     if (find_free_slot(&slot) != 0) {
-        vga_wprint("The entry table is full.\n");
+        screen_wprint("The entry table is full.\n");
         return -1;
     }
 
     uint64_t start = sb.file_start;
     if (src->alloc > 0 && find_run(src->alloc, &start) != 0) {
-        vga_wprint("Not enough free space.\n");
+        screen_wprint("Not enough free space.\n");
         return -1;
     }
 
@@ -1160,7 +1160,7 @@ static int copy_file(const struct kpfs_entry *src, uint32_t parent_id, const cha
     for (uint64_t k = 0; k < src->alloc; k++) {
         if (block_read(src->start + k, sec) != 0 ||
             block_write(start + k, sec) != 0) {
-            vga_eprint("Copy failed while moving data.\n");
+            screen_eprint("Copy failed while moving data.\n");
             return -1;
         }
     }
@@ -1169,7 +1169,7 @@ static int copy_file(const struct kpfs_entry *src, uint32_t parent_id, const cha
     uint32_t id = sb.next_id;
     sb.next_id++;
     if (write_super() != 0) {
-        vga_eprint("Write failed.\n");
+        screen_eprint("Write failed.\n");
         return -1;
     }
 
@@ -1185,11 +1185,11 @@ static int copy_file(const struct kpfs_entry *src, uint32_t parent_id, const cha
     ne.alloc = src->alloc;
 
     if (entry_put(slot, &ne) != 0) {
-        vga_eprint("Could not update the entry table.\n");
+        screen_eprint("Could not update the entry table.\n");
         return -1;
     }
     if (link_child(parent_id, id) != 0) {
-        vga_eprint("Could not add the file to its folder.\n");
+        screen_eprint("Could not add the file to its folder.\n");
         return -1;
     }
     return 0;
@@ -1200,7 +1200,7 @@ static int copy_folder(uint32_t src_id, uint32_t parent_id, const char *name, ui
 {
     struct kpfs_entry src;
     if (find_by_id(src_id, &src) != 0 || src.type != TYPE_DIR) {
-        vga_eprint("Source folder is missing.\n");
+        screen_eprint("Source folder is missing.\n");
         return -1;
     }
 
@@ -1212,7 +1212,7 @@ static int copy_folder(uint32_t src_id, uint32_t parent_id, const char *name, ui
     /* Copy the child list first. Recursion reuses the shared kids[] buffer. */
     uint32_t list[CHILDREN_MAX];
     if (block_read(src.start, kids) != 0) {
-        vga_eprint("Read failed.\n");
+        screen_eprint("Read failed.\n");
         return -1;
     }
     copy_bytes(list, kids, sizeof(list));
@@ -1220,7 +1220,7 @@ static int copy_folder(uint32_t src_id, uint32_t parent_id, const char *name, ui
     for (unsigned int n = 0; n < CHILDREN_MAX && list[n]; n++) {
         struct kpfs_entry ce;
         if (find_by_id(list[n], &ce) != 0) {
-            vga_eprint("Source folder has a broken entry.\n");
+            screen_eprint("Source folder has a broken entry.\n");
             return -1;
         }
 
@@ -1242,32 +1242,32 @@ int kpfs_copy_tree(const char *src_name, const char *dst_name)
         return -1;
 
     if (!valid_name(dst_name)) {
-        vga_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
+        screen_wprint("Invalid name: 1-15 characters, no spaces or '/'.\n");
         return -1;
     }
 
     struct kpfs_entry se;
     if (child_lookup(cur_dir, src_name, &se, 0) != 0) {
-        vga_wprint("No folder named ");
-        vga_wprint(src_name);
-        vga_putchar('\n');
+        screen_wprint("No folder named ");
+        screen_wprint(src_name);
+        screen_putchar('\n');
         return -1;
     }
     if (se.type != TYPE_DIR) {
-        vga_wprint(src_name);
-        vga_wprint(" is a file. Use cp without -r.\n");
+        screen_wprint(src_name);
+        screen_wprint(" is a file. Use cp without -r.\n");
         return -1;
     }
 
     struct kpfs_entry clash;
     if (child_lookup(cur_dir, dst_name, &clash, 0) == 0) {
-        vga_wprint("A file or folder with that name already exists here.\n");
+        screen_wprint("A file or folder with that name already exists here.\n");
         return -1;
     }
 
     /* Defensive: a folder can't be copied into itself */
     if (is_inside(cur_dir, se.id)) {
-        vga_eprint("A folder can't be copied into itself.\n");
+        screen_eprint("A folder can't be copied into itself.\n");
         return -1;
     }
 
@@ -1278,15 +1278,15 @@ int kpfs_copy_tree(const char *src_name, const char *dst_name)
             unlink_child(cur_dir, new_id);
             delete_tree(new_id);
         }
-        vga_eprint("Copy failed. The partial copy was removed.\n");
+        screen_eprint("Copy failed. The partial copy was removed.\n");
         return -1;
     }
 
-    vga_print("Copied folder ");
-    vga_print(src_name);
-    vga_print("/ to ");
-    vga_print(dst_name);
-    vga_print("/\n");
+    screen_print("Copied folder ");
+    screen_print(src_name);
+    screen_print("/ to ");
+    screen_print(dst_name);
+    screen_print("/\n");
     return 0;
 }
 
@@ -1311,25 +1311,25 @@ static int tree_walk(uint32_t id, unsigned int depth, unsigned int *count)
             continue;
 
         for (unsigned int d = 0; d < depth; d++)
-            vga_print("  ");
-        vga_print("|-- ");
-        vga_print(e.name);
+            screen_print("  ");
+        screen_print("|-- ");
+        screen_print(e.name);
 
         if (e.type == TYPE_DIR) {
-            vga_putchar('/');
-            vga_putchar('\n');
+            screen_putchar('/');
+            screen_putchar('\n');
             (*count)++;
             if (depth + 1 < TREE_MAX_DEPTH)
                 tree_walk(e.id, depth + 1, count);
             else {
                 for (unsigned int d = 0; d <= depth; d++)
-                    vga_print("  ");
-                vga_print("...\n");
+                    screen_print("  ");
+                screen_print("...\n");
             }
         } else {
-            vga_print(" (");
-            vga_print_u64(e.size);
-            vga_print(" bytes)\n");
+            screen_print(" (");
+            screen_print_u64(e.size);
+            screen_print(" bytes)\n");
             (*count)++;
         }
     }
@@ -1343,24 +1343,24 @@ int kpfs_tree(void)
 
     /* Header: the path of the folder we're showing */
     if (cur_dir == ROOT_ID) {
-        vga_print("/\n");
+        screen_print("/\n");
     } else {
         print_path(cur_dir);
-        vga_putchar('/');
-        vga_putchar('\n');
+        screen_putchar('/');
+        screen_putchar('\n');
     }
 
     unsigned int count = 0;
     if (tree_walk(cur_dir, 0, &count) != 0) {
-        vga_eprint("Current folder is missing.\n");
+        screen_eprint("Current folder is missing.\n");
         return -1;
     }
 
     if (count == 0)
-        vga_print("(empty)\n");
+        screen_print("(empty)\n");
     else {
-        vga_print_u64(count);
-        vga_print(count == 1 ? " item\n" : " items\n");
+        screen_print_u64(count);
+        screen_print(count == 1 ? " item\n" : " items\n");
     }
     return 0;
 }
@@ -1391,8 +1391,8 @@ static void print_full(uint32_t parent_id, const char *name)
 {
     if (parent_id != ROOT_ID)
         print_path(parent_id);
-    vga_putchar('/');
-    vga_print(name);
+    screen_putchar('/');
+    screen_print(name);
 }
 
 /* Walk the tree from folder id, printing every matching item */
@@ -1416,8 +1416,8 @@ static void find_walk(uint32_t id, const char *pat, unsigned int depth, unsigned
         if (name_contains(e.name, pat)) {
             print_full(id, e.name);
             if (e.type == TYPE_DIR)
-                vga_putchar('/');
-            vga_putchar('\n');
+                screen_putchar('/');
+            screen_putchar('\n');
             (*count)++;
         }
 
@@ -1435,12 +1435,12 @@ int kpfs_find(const char *pattern)
     find_walk(ROOT_ID, pattern, 0, &count);
 
     if (count == 0) {
-        vga_wprint("No matches for ");
-        vga_wprint(pattern);
-        vga_putchar('\n');
+        screen_wprint("No matches for ");
+        screen_wprint(pattern);
+        screen_putchar('\n');
     } else {
-        vga_print_u64(count);
-        vga_print(count == 1 ? " match\n" : " matches\n");
+        screen_print_u64(count);
+        screen_print(count == 1 ? " match\n" : " matches\n");
     }
     return 0;
 }

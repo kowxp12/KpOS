@@ -1,5 +1,5 @@
 #include "tools.h"
-#include "vga.h"
+#include "screen.h"
 #include "util.h"
 #include "pmm.h"
 #include "heap.h"
@@ -10,15 +10,15 @@
 /* Print a label in the accent color, then a colon */
 static void label(const char *text)
 {
-    vga_cprint(text, 14);
-    vga_print(": ");
+    screen_cprint(text, 14);
+    screen_print(": ");
 }
 
 void cmd_status(int argc, char **argv)
 {
     label("Ticks");
     print_udec(irq_ticks());
-    vga_putchar('\n');
+    screen_putchar('\n');
 
     (void)argc;
     (void)argv;
@@ -26,28 +26,28 @@ void cmd_status(int argc, char **argv)
     unsigned int secs = irq_ticks() / TICKS_PER_SEC;
     label("Uptime");
     print_udec(secs / 60);
-    vga_print("m ");
+    screen_print("m ");
     print_udec(secs % 60);
-    vga_print("s\n");
+    screen_print("s\n");
 
     /* Memory: 4 KB pages, so 256 pages make one MB */
     unsigned int pages = pmm_free_pages();
     label("Memory");
     print_udec(pages / 256);
-    vga_print(" MB free (");
+    screen_print(" MB free (");
     print_udec(pages);
-    vga_print(" pages)\n");
+    screen_print(" pages)\n");
 
     label("Heap");
     print_udec(heap_free_bytes());
-    vga_print(" bytes free\n");
+    screen_print(" bytes free\n");
 
     label("Disk");
     if (block_init() != 0) {
-        vga_wprint("not found\n");
+        screen_wprint("not found\n");
         return;
     }
-    vga_print_u64(block_sectors());
-    vga_print(" sectors, ");
-    vga_print(kpfs_probe() ? "KPFS v2\n" : "not formatted\n");
+    screen_print_u64(block_sectors());
+    screen_print(" sectors, ");
+    screen_print(kpfs_probe() ? "KPFS v2\n" : "not formatted\n");
 }

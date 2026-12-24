@@ -1,4 +1,4 @@
-#include "vga.h"
+#include "screen.h"
 #include "io.h"
 #include "irq.h"
 #include "keyboard.h"
@@ -16,6 +16,8 @@ unsigned int irq_ticks(void)
     return ticks;
 }
 
+static unsigned int blink_div = 0;
+
 void irq_handler(unsigned int irq)
 {
     unsigned char data = 0;
@@ -30,8 +32,13 @@ void irq_handler(unsigned int irq)
         outb(0xA0, 0x20);
     outb(0x20, 0x20);
 
-    if (irq == TIMER_IRQ)
+    if (irq == TIMER_IRQ) {
         ticks++;
+        if (++blink_div >= TICKS_PER_SEC / 2) {
+            blink_div = 0;
+            screen_blink_tick();
+        }
+    }
     else if (irq == KEYBOARD_IRQ)
         keyboard_handle(data);
     else if (irq == MOUSE_IRQ)

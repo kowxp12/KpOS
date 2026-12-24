@@ -1,5 +1,5 @@
 #include "util.h"
-#include "vga.h"
+#include "screen.h"
 
 int str_eq(const char *a, const char *b)
 {
@@ -30,7 +30,7 @@ void print_udec(unsigned int value)
         value /= 10;
     }
     while (i > 0)
-        vga_putchar(buf[--i]);
+        screen_putchar(buf[--i]);
 }
 
 int parse_uint(const char *s, unsigned int *out)

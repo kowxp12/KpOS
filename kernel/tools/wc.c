@@ -1,6 +1,6 @@
 #include "tools.h"
 #include "kpfs.h"
-#include "vga.h"
+#include "screen.h"
 #include "util.h"
 
 #define TOOL_BUF 2048
@@ -10,16 +10,16 @@ static char buf[TOOL_BUF];
 void cmd_wc(int argc, char **argv)
 {
     if (argc < 2) {
-        vga_lprint("Usage: wc <name>\n");
+        screen_lprint("Usage: wc <name>\n");
         return;
     }
 
     unsigned int len = 0;
     int r = kpfs_load(argv[1], buf, TOOL_BUF, &len);
     if (r == 1) {
-        vga_wprint("No file named ");
-        vga_wprint(argv[1]);
-        vga_putchar('\n');
+        screen_wprint("No file named ");
+        screen_wprint(argv[1]);
+        screen_putchar('\n');
         return;
     }
     if (r != 0)
@@ -44,9 +44,9 @@ void cmd_wc(int argc, char **argv)
     }
 
     print_udec(lines);
-    vga_print(" lines, ");
+    screen_print(" lines, ");
     print_udec(words);
-    vga_print(" words, ");
+    screen_print(" words, ");
     print_udec(len);
-    vga_print(" bytes\n");
+    screen_print(" bytes\n");
 }
